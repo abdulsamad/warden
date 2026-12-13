@@ -59,6 +59,7 @@ fun ProtectionsSection(
     vm: MainViewModel,
     showServicePicker: Boolean,
     onShowServicePickerChange: (Boolean) -> Unit,
+    onReportProblem: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
@@ -154,6 +155,7 @@ fun ProtectionsSection(
         state = selfTest,
         onConfirm = vm::runSelfTest,
         onDismiss = vm::dismissSelfTest,
+        onReportProblem = onReportProblem,
     )
 
     if (showServicePicker) {

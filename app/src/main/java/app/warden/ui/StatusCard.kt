@@ -1,5 +1,6 @@
 package app.warden.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.ColumnScope
 import android.content.ActivityNotFoundException
@@ -421,11 +422,14 @@ private fun StatusOutlinedButton(label: String, modifier: Modifier, onClick: () 
 /** A tappable "still to do" line that takes the user to the fix. */
 @Composable
 private fun MissingRow(text: String, onClick: () -> Unit) {
+    // Pressed like the card's buttons: everything tappable here answers the same way.
+    val source = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(source, pressedScale = 0.98f)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

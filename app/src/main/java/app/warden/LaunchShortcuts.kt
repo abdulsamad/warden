@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
+/** An app whose shortcut or widget was just placed, for the confirmation and its App info action. */
+data class PlacedLaunch(val packageName: String, val label: String)
+
 /**
  * Protected launch shortcuts: a home screen icon that opens one watched app through
  * [ProtectedLaunchActivity], exactly as a Protected launch widget does. Launchers keep widgets on
@@ -26,13 +29,13 @@ import kotlinx.coroutines.flow.asSharedFlow
  */
 object LaunchShortcuts {
 
-    private val _added = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    private val _added = MutableSharedFlow<PlacedLaunch>(extraBufferCapacity = 1)
 
     /**
-     * Label of an app whose shortcut was just placed, for a confirmation. In process only, like
+     * An app whose shortcut was just placed, for a confirmation. In process only, like
      * [LaunchWidgets.added]: the shortcut itself is the lasting proof.
      */
-    val added: SharedFlow<String> = _added.asSharedFlow()
+    val added: SharedFlow<PlacedLaunch> = _added.asSharedFlow()
 
     /** True when the launcher can place a shortcut at an app's request (most can; some can't). */
     fun canRequestPin(context: Context): Boolean =
@@ -61,7 +64,7 @@ object LaunchShortcuts {
     }.getOrDefault(false)
 
     internal fun pinned(context: Context, packageName: String) {
-        context.packageManager.labelOrNull(packageName)?.let { _added.tryEmit(it) }
+        context.packageManager.labelOrNull(packageName)?.let { _added.tryEmit(PlacedLaunch(packageName, it)) }
     }
 
     /**

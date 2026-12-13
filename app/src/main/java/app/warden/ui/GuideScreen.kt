@@ -65,72 +65,92 @@ private class GuideSection(
     @StringRes val note: Int? = null,
     /** Index of the item followed by the copyable adb command and the Shizuku alternative. */
     val commandAfter: Int? = null,
+    /** Ends with Report a problem: the last stop when nothing above helped. */
+    val report: Boolean = false,
 )
 
-private val sections = listOf(
-    GuideSection(
-        R.string.guide_restore_title,
-        lead = R.string.guide_restore_lead,
-        items = listOf(R.string.guide_restore_crash),
-        highlight = true,
-        note = R.string.guide_restore_changes,
+private val restoreSection = GuideSection(
+    R.string.guide_restore_title,
+    lead = R.string.guide_restore_lead,
+    items = listOf(R.string.guide_restore_crash),
+    highlight = true,
+    note = R.string.guide_restore_changes,
+)
+
+private val setupSection = GuideSection(
+    R.string.guide_setup_title,
+    items = listOf(
+        R.string.guide_setup_grant,
+        R.string.guide_setup_usage,
+        R.string.guide_setup_running,
+        R.string.guide_setup_apps,
+        R.string.guide_setup_test,
     ),
-    GuideSection(
-        R.string.guide_setup_title,
-        items = listOf(
-            R.string.guide_setup_grant,
-            R.string.guide_setup_usage,
-            R.string.guide_setup_running,
-            R.string.guide_setup_apps,
-            R.string.guide_setup_test,
-        ),
-        numbered = true,
-        commandAfter = 0,
+    numbered = true,
+    commandAfter = 0,
+)
+
+private val targetsSection = GuideSection(R.string.guide_targets_title, lead = R.string.guide_targets_lead)
+
+private val dailySection = GuideSection(
+    R.string.guide_daily_title,
+    items = listOf(
+        R.string.guide_daily_open,
+        R.string.guide_daily_pause,
+        R.string.guide_daily_alert,
     ),
-    GuideSection(R.string.guide_targets_title, lead = R.string.guide_targets_lead),
-    GuideSection(
-        R.string.guide_daily_title,
-        items = listOf(
-            R.string.guide_daily_open,
-            R.string.guide_daily_pause,
-            R.string.guide_daily_alert,
-        ),
+)
+
+// Why Protected launch exists and how to use it: the one case where opening an app as usual is not
+// enough.
+private val widgetSection = GuideSection(
+    R.string.guide_widget_title,
+    lead = R.string.guide_widget_lead,
+    items = listOf(
+        R.string.guide_widget_add,
+        R.string.guide_widget_close,
+        R.string.guide_widget_open,
     ),
-    // Why Protected launch exists and how to use it, right after everyday use: the one case where
-    // opening an app as usual is not enough.
-    GuideSection(
-        R.string.guide_widget_title,
-        lead = R.string.guide_widget_lead,
-        items = listOf(
-            R.string.guide_widget_add,
-            R.string.guide_widget_close,
-            R.string.guide_widget_open,
-        ),
-        numbered = true,
-        note = R.string.guide_widget_note,
+    numbered = true,
+    note = R.string.guide_widget_note,
+)
+
+private val tipsSection = GuideSection(
+    R.string.guide_tips_title,
+    items = listOf(
+        R.string.guide_tips_screen_off,
+        R.string.guide_tips_tile,
+        R.string.guide_tips_hide,
+        R.string.guide_tips_recents,
     ),
-    GuideSection(
-        R.string.guide_tips_title,
-        items = listOf(
-            R.string.guide_tips_screen_off,
-            R.string.guide_tips_tile,
-            R.string.guide_tips_hide,
-            R.string.guide_tips_recents,
-        ),
+)
+
+private val troubleSection = GuideSection(
+    R.string.guide_trouble_title,
+    items = listOf(
+        R.string.guide_trouble_started,
+        R.string.guide_trouble_restricted,
+        R.string.guide_trouble_listed,
+        R.string.guide_trouble_widget,
+        R.string.guide_trouble_a11y,
+        R.string.guide_trouble_test,
+        R.string.guide_trouble_root,
+        R.string.guide_trouble_uninstall,
     ),
-    GuideSection(
-        R.string.guide_trouble_title,
-        items = listOf(
-            R.string.guide_trouble_started,
-            R.string.guide_trouble_restricted,
-            R.string.guide_trouble_listed,
-            R.string.guide_trouble_widget,
-            R.string.guide_trouble_a11y,
-            R.string.guide_trouble_test,
-            R.string.guide_trouble_root,
-            R.string.guide_trouble_uninstall,
-        ),
-    ),
+    report = true,
+)
+
+/** Before setup: how to get going, in order. */
+private val beforeSetupOrder = listOf(
+    restoreSection, setupSection, targetsSection, dailySection, widgetSection, tipsSection, troubleSection,
+)
+
+/**
+ * Once set up, Help is usually opened because something's wrong, so fixes come first and the
+ * one-time setup, already done, goes last.
+ */
+private val afterSetupOrder = listOf(
+    restoreSection, troubleSection, widgetSection, dailySection, tipsSection, targetsSection, setupSection,
 )
 
 /**
@@ -139,7 +159,7 @@ private val sections = listOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GuideScreen(onClose: () -> Unit) {
+fun GuideScreen(setUp: Boolean, onClose: () -> Unit, onReportProblem: () -> Unit) {
     BackHandler(onBack = onClose)
     // Same scroll-edge cue as the main bar: it tints only once cards scroll under it.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -178,8 +198,8 @@ fun GuideScreen(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            items(sections, key = { it.title }) { section ->
-                GuideCard(section, Modifier.widthIn(max = ContentMaxWidth))
+            items(if (setUp) afterSetupOrder else beforeSetupOrder, key = { it.title }) { section ->
+                GuideCard(section, onReportProblem, Modifier.widthIn(max = ContentMaxWidth))
             }
             item(key = "done") {
                 val source = remember { MutableInteractionSource() }
@@ -198,11 +218,11 @@ fun GuideScreen(onClose: () -> Unit) {
 }
 
 @Composable
-private fun GuideCard(section: GuideSection, modifier: Modifier) {
+private fun GuideCard(section: GuideSection, onReportProblem: () -> Unit, modifier: Modifier) {
     if (section.highlight) {
-        HighlightCard(stringResource(section.title), modifier) { GuideBody(section) }
+        HighlightCard(stringResource(section.title), modifier) { GuideBody(section, onReportProblem) }
     } else {
-        SectionCard(stringResource(section.title), modifier) { GuideBody(section) }
+        SectionCard(stringResource(section.title), modifier) { GuideBody(section, onReportProblem) }
     }
 }
 
@@ -250,7 +270,7 @@ private fun HighlightCard(title: String, modifier: Modifier, content: @Composabl
 }
 
 @Composable
-private fun GuideBody(section: GuideSection) {
+private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column {
         section.lead?.let {
@@ -287,6 +307,16 @@ private fun GuideBody(section: GuideSection) {
                 stringResource(it),
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+        if (section.report) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(R.string.guide_trouble_report),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            TonalButton(stringResource(R.string.report_problem), onClick = onReportProblem)
         }
     }
 }

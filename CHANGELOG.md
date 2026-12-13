@@ -6,6 +6,23 @@ All notable changes to Warden are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
+### Added
+
+- Report a problem, at the end of Help and in a self-test that found a problem. It opens a GitHub bug report with your Warden version, phone, Android version and setup already filled in. It never includes your apps or activity, and you see everything before sending.
+
+### Changed
+
+- Dialogs open and close smoothly on slower phones. They now draw inside Warden's own window, which cut dropped frames from about 1 in 7 to about 1 in 30 on a low-end phone.
+- Recent activity now says when your settings came back: "Switched off, then put back: ...". A session Warden finished after being stopped is marked "Put back after Warden restarted".
+- Tapping a watched app opens a menu with Add home screen shortcut and Remove, instead of removing it straight away.
+- After adding a shortcut, the message has an App info button, so the one-time force stop is one tap away.
+- The self-test result starts with a verdict, "Works on this phone." or "Something didn't work.", so "Already off" no longer reads like a failure.
+- Once setup is done, the Setup card moves to the bottom of the screen, and Help puts "Not working?" near the top.
+- "Pauses: All accessibility services" now reads "Switches off: All accessibility services", so it isn't confused with pausing Warden.
+- Clearer setup and help text: where to get adb and where to type the command, where Shizuku's pairing code goes, that you can turn debugging off again after the grant, that hiding the notification is not Stop monitor, and that the one-time force stop is for the complaining app, not Warden. What to switch off now says "Currently on" or "Currently off", and the self-test explains what it does in plain words.
+
 ## [1.2.0] - 2026-11-28
 
 ### Added

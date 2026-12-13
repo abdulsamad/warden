@@ -1,5 +1,12 @@
 package app.warden.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -87,6 +94,8 @@ fun TargetsSection(
     val undoLabel = stringResource(R.string.main_undo)
     val shortcutAddedMessage = stringResource(R.string.shortcut_add_done)
     val widgetAddedMessage = stringResource(R.string.widget_add_done)
+    val appInfoLabel = stringResource(R.string.shortcut_add_app_info)
+    val context = LocalContext.current
     // Watched apps that are installed, for the home screen action.
     val homeScreenApps = remember(targetLabels) {
         targetLabels.orEmpty()
@@ -95,15 +104,33 @@ fun TargetsSection(
     }
 
     // The launcher placed a shortcut or widget asked for below: confirm it here, where the request
-    // started.
+    // started. App info is where Force stop is, so the one-time step is one tap away.
     LaunchedEffect(snackbar) {
         merge(
-            LaunchShortcuts.added.map { shortcutAddedMessage.format(it) },
-            LaunchWidgets.added.map { widgetAddedMessage.format(it) },
-        ).collect { message ->
+            LaunchShortcuts.added.map { it to shortcutAddedMessage.format(it.label) },
+            LaunchWidgets.added.map { it to widgetAddedMessage.format(it.label) },
+        ).collect { (placed, message) ->
             snackbar.currentSnackbarData?.dismiss()
             // Long: it carries the one-time force stop step, too much to read in 4 s.
-            launch { snackbar.showSnackbar(message, duration = SnackbarDuration.Long) }
+            launch {
+                val result = snackbar.showSnackbar(
+                    message,
+                    actionLabel = appInfoLabel,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    context.openAppDetailsSettings(placed.packageName)
+                }
+            }
+        }
+    }
+
+    // Shared by each app's menu and the Add home screen shortcut button below. A launcher that
+    // can place neither a shortcut nor a widget gets the manual steps.
+    var homeDialog by rememberSaveable { mutableStateOf(HomeScreenDialog.None) }
+    val pinShortcut: (String) -> Unit = { pkg ->
+        if (!LaunchShortcuts.requestPin(context, pkg) && !LaunchWidgets.requestPin(context, pkg)) {
+            homeDialog = HomeScreenDialog.Manual
         }
     }
 
@@ -137,8 +164,10 @@ fun TargetsSection(
                                     vm = vm,
                                     packageName = pkg,
                                     label = label,
+                                    // No shortcut for an app that isn't installed.
+                                    onAddShortcut = label?.let { { pinShortcut(pkg) } },
                                     onRemove = {
-                                        // One tap removes, so a slip must be one tap to reverse.
+                                        // Undo, not a confirmation: removing is easy to reverse.
                                         vm.setTarget(pkg, false)
                                         offerUndo(
                                             snackbar,
@@ -166,9 +195,27 @@ fun TargetsSection(
                 enter = fadeIn(motionTween()),
                 exit = ExitTransition.None,
             ) {
-                HomeScreenAction(homeScreenApps, vm.icons)
+                HomeScreenAction(
+                    onAdd = {
+                        when {
+                            !LaunchShortcuts.canRequestPin(context) && !LaunchWidgets.canRequestPin(context) ->
+                                homeDialog = HomeScreenDialog.Manual
+                            homeScreenApps.size == 1 -> pinShortcut(homeScreenApps.single().packageName)
+                            else -> homeDialog = HomeScreenDialog.Choose
+                        }
+                    },
+                )
             }
         }
+    }
+
+    when (homeDialog) {
+        HomeScreenDialog.Choose -> ChooseHomeScreenAppDialog(homeScreenApps, vm.icons) { picked ->
+            homeDialog = HomeScreenDialog.None
+            picked?.let(pinShortcut)
+        }
+        HomeScreenDialog.Manual -> ManualWidgetStepsDialog { homeDialog = HomeScreenDialog.None }
+        HomeScreenDialog.None -> Unit
     }
 
     if (showPicker) {
@@ -176,12 +223,18 @@ fun TargetsSection(
     }
 }
 
+/**
+ * A watched app. Tapping it opens a small menu anchored to it: Add home screen shortcut and
+ * Remove. A tap on the name used to remove the app outright, which no chip in a mail or photos app
+ * does; this way removing takes a deliberate second tap (and still offers Undo).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TargetChip(
     vm: TargetsViewModel,
     packageName: String,
     label: String?,
+    onAddShortcut: (() -> Unit)?,
     onRemove: () -> Unit,
 ) {
     val installed = label != null
@@ -191,34 +244,70 @@ private fun TargetChip(
     } else {
         stringResource(R.string.targets_chip_remove_not_installed_cd, packageName)
     }
-    InputChip(
-        selected = false,
-        onClick = onRemove,
-        label = { Text(shownLabel, maxLines = 1) },
-        avatar = {
-            AppIcon(
-                icons = vm.icons,
-                packageName = packageName,
-                label = label ?: packageName,
-                size = InputChipDefaults.AvatarSize,
-            )
-        },
-        trailingIcon = {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = null,
-                modifier = Modifier.size(InputChipDefaults.IconSize),
-            )
-        },
-        modifier = Modifier.clearAndSetSemantics {
-            contentDescription = removeCd
-            role = Role.Button
-            onClick(label = removeCd) {
-                onRemove()
-                true
+    val shortcutCd = label?.let { stringResource(R.string.shortcut_add_for_cd, it) }
+    val optionsLabel = stringResource(R.string.targets_chip_options)
+    var menuOpen by remember { mutableStateOf(false) }
+    val source = remember { MutableInteractionSource() }
+    Box {
+        InputChip(
+            selected = menuOpen,
+            onClick = { menuOpen = true },
+            interactionSource = source,
+            label = { Text(shownLabel, maxLines = 1) },
+            avatar = {
+                AppIcon(
+                    icons = vm.icons,
+                    packageName = packageName,
+                    label = label ?: packageName,
+                    size = InputChipDefaults.AvatarSize,
+                )
+            },
+            trailingIcon = {
+                Icon(
+                    Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(InputChipDefaults.IconSize),
+                )
+            },
+            // One node for a screen reader, with both actions reachable without opening the menu.
+            modifier = Modifier
+                .pressScale(source)
+                .clearAndSetSemantics {
+                    contentDescription = shownLabel
+                    role = Role.Button
+                    onClick(label = optionsLabel) {
+                        menuOpen = true
+                        true
+                    }
+                    customActions = listOfNotNull(
+                        shortcutCd?.let { cd ->
+                            onAddShortcut?.let { add -> CustomAccessibilityAction(cd) { add(); true } }
+                        },
+                        CustomAccessibilityAction(removeCd) { onRemove(); true },
+                    )
+                },
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onAddShortcut != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.shortcut_add)) },
+                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onAddShortcut()
+                    },
+                )
             }
-        },
-    )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.targets_chip_remove)) },
+                leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    onRemove()
+                },
+            )
+        }
+    }
 }
 
 /** Which dialog is open. An enum, so it survives rotation and fold in rememberSaveable. */
@@ -232,15 +321,7 @@ private enum class HomeScreenDialog { None, Choose, Manual }
  * "Add or remove apps", so a text button with a one-line reason above it.
  */
 @Composable
-private fun HomeScreenAction(apps: List<AppInfo>, icons: TargetsIconCache) {
-    val context = LocalContext.current
-    var dialog by rememberSaveable { mutableStateOf(HomeScreenDialog.None) }
-    val pin: (String) -> Unit = { pkg ->
-        if (!LaunchShortcuts.requestPin(context, pkg) && !LaunchWidgets.requestPin(context, pkg)) {
-            dialog = HomeScreenDialog.Manual
-        }
-    }
-
+private fun HomeScreenAction(onAdd: () -> Unit) {
     Column {
         Spacer(Modifier.height(16.dp))
         Text(
@@ -250,14 +331,7 @@ private fun HomeScreenAction(apps: List<AppInfo>, icons: TargetsIconCache) {
         )
         val source = remember { MutableInteractionSource() }
         TextButton(
-            onClick = {
-                when {
-                    !LaunchShortcuts.canRequestPin(context) && !LaunchWidgets.canRequestPin(context) ->
-                        dialog = HomeScreenDialog.Manual
-                    apps.size == 1 -> pin(apps.single().packageName)
-                    else -> dialog = HomeScreenDialog.Choose
-                }
-            },
+            onClick = onAdd,
             interactionSource = source,
             contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
             modifier = SetupButtonModifier
@@ -270,15 +344,6 @@ private fun HomeScreenAction(apps: List<AppInfo>, icons: TargetsIconCache) {
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(stringResource(R.string.shortcut_add))
         }
-    }
-
-    when (dialog) {
-        HomeScreenDialog.Choose -> ChooseHomeScreenAppDialog(apps, icons) { picked ->
-            dialog = HomeScreenDialog.None
-            picked?.let(pin)
-        }
-        HomeScreenDialog.Manual -> ManualWidgetStepsDialog { dialog = HomeScreenDialog.None }
-        HomeScreenDialog.None -> Unit
     }
 }
 

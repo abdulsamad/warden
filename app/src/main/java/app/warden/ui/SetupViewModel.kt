@@ -52,6 +52,10 @@ data class SetupState(
 ) {
     /** The monitor cannot work without these. */
     val requiredComplete: Boolean get() = usageAccess && writeSecureSettings
+
+    /** Every step, recommended ones included, is done: the Setup card shows "Setup complete". */
+    val allDone: Boolean
+        get() = requiredComplete && batteryUnrestricted && keepsPermissionsWhenUnused && notificationsAllowed
 }
 
 /** Progress of a grant through Shizuku. [error] is a string resource to show under the button. */

@@ -11,6 +11,9 @@
     <string name="targets_add_or_remove">Add or remove apps</string>
 
     <string name="targets_chip_remove_cd">Remove %1$s</string>
+    <string name="targets_chip_remove">Remove</string>
+    <!-- TalkBack: "Double tap to show options" on a watched app. -->
+    <string name="targets_chip_options">show options</string>
     <string name="targets_removed">Removed %1$s</string>
     <string name="targets_chip_remove_not_installed_cd">Remove %1$s, not installed</string>
     <string name="targets_chip_not_installed">%1$s (Not installed)</string>

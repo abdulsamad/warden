@@ -53,14 +53,14 @@ private val Context.launchWidgetStore: DataStore<Preferences> by preferencesData
  */
 object LaunchWidgets {
 
-    private val _added = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    private val _added = MutableSharedFlow<PlacedLaunch>(extraBufferCapacity = 1)
 
     /**
-     * Label of an app whose widget was just placed from inside Warden, for a confirmation. In
+     * An app whose widget was just placed from inside Warden, for a confirmation. In
      * process only, like [MonitorStatus]: dropped when no screen is listening, which is fine
      * because the widget itself is the lasting proof.
      */
-    val added: SharedFlow<String> = _added.asSharedFlow()
+    val added: SharedFlow<PlacedLaunch> = _added.asSharedFlow()
 
     /** Widgets bound by an in-app pin, by id, with when (elapsed). See [consumeFreshPin]. */
     private val freshPins = ConcurrentHashMap<Int, Long>()
@@ -124,7 +124,7 @@ object LaunchWidgets {
         bind(context, appWidgetId, packageName)
         // Only once bound: a picker answered for a widget with no app would leave it unusable.
         freshPins[appWidgetId] = SystemClock.elapsedRealtime()
-        context.packageManager.labelOrNull(packageName)?.let { _added.tryEmit(it) }
+        context.packageManager.labelOrNull(packageName)?.let { _added.tryEmit(PlacedLaunch(packageName, it)) }
     }
 
     internal suspend fun refresh(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) =

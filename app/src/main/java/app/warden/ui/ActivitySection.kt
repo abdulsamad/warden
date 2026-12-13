@@ -174,9 +174,16 @@ private fun SessionRow(record: SessionRecord, now: Long) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // The promise is the restore, so a finished session says what came back. Anything that
+        // didn't is left to the error line below; a session still open has put nothing back yet.
+        val putBack = if (record.endedAt == null) emptySet() else record.disabled - record.failedToRestore
         Text(
-            if (record.disabled.isEmpty()) stringResource(R.string.main_activity_nothing_off)
-            else stringResource(R.string.main_activity_turned_off, context.protectionNames(record.disabled)),
+            when {
+                record.disabled.isEmpty() -> stringResource(R.string.main_activity_nothing_off)
+                putBack.isEmpty() ->
+                    stringResource(R.string.main_activity_turned_off, context.protectionNames(record.disabled))
+                else -> stringResource(R.string.main_activity_put_back, context.protectionNames(putBack))
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

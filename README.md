@@ -44,7 +44,7 @@ Warden does it for you:
 | 🧪  | **On-device self-test**          | Flips each managed setting off, verifies it, and restores it, so you know your OEM build cooperates.                                                                                                   |
 | 📜  | **Activity log**                 | The last 20 protected sessions, including anything that failed to disable or restore.                                                                                                                  |
 | ↩️  | **Undo**                         | Removing a watched app or clearing the log can be undone from the snackbar.                                                                                                                            |
-| 🙈  | **Hideable status notification** | Android requires one while Warden runs. Tap **Hide** on it and turn off **Monitor**; Warden keeps working and failure alerts still come through.                                                       |
+| 🙈  | **Hideable status notification** | Android requires one while Warden runs. Tap **Hide** on it and switch off its **Monitor** category; Warden keeps working and failure alerts still come through.                                                       |
 | 🔔  | **Failure alerts**               | A separate notification channel only fires when a setting could not be switched off or put back.                                                                                                       |
 | 🔋  | **Light on battery**             | Polls every 750 ms only while the screen is on; idles at 5 s with the screen off. No accessibility service of its own.                                                                                 |
 | ♿  | **Comfortable to use**           | Large text, TalkBack, tablets and foldables, and the system "remove animations" setting are all supported. Light and dark follow the system, and dark is true black for OLED.                          |
@@ -71,27 +71,13 @@ SHA-256: 96:D1:02:37:48:EA:FD:44:1A:E6:CE:88:72:AA:D9:79:30:6A:37:B8:56:4A:39:6F
 You can check it with `apksigner verify --print-certs warden.apk`. Android itself also refuses to update Warden with an APK signed by a different key.
 
 > [!NOTE]
-> Google Play Protect may warn about a sideloaded app that asks for `WRITE_SECURE_SETTINGS` and `QUERY_ALL_PACKAGES`. That is expected for Warden; it has no internet access at all.
-
-## 🚀 Build from source
-
-Needs **JDK 17** and the Android SDK (API 35).
-
-```bash
-# Debug build, installed into the main user profile only
-./gradlew installDebug
-```
-
-Release builds are signed with the project's release key, which is not in this repo; see [docs/RELEASING.md](docs/RELEASING.md). A debug build and a release build can't be installed over each other because they're signed with different keys. Uninstall one first, then redo the one-time grant.
-
-> [!TIP]
-> Installs are pinned to `--user 0`. On Samsung, adb would otherwise also install into the Dual Messenger profile (user 95).
+> Google Play Protect may warn you, because Warden can change system settings and see your installed apps. It needs both to work, and it has no internet access, so nothing can leave your phone. Tap **More details**, then **Install anyway**. (For the curious: the permissions are `WRITE_SECURE_SETTINGS` and `QUERY_ALL_PACKAGES`.)
 
 ## 🔑 One-time setup
 
 Warden walks you through this in its **Setup** card, and **Help** (the **?** in the top bar) covers the rest. The short version:
 
-1. **Grant secure-settings access** once, from a computer with adb over USB or Wireless debugging (Setup has a Copy button for this):
+1. **Grant secure-settings access** once, from a computer with adb. On the computer, get Google's free [SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) (it includes adb). Turn on USB debugging, connect the phone with a data cable, tap **Allow** on the phone, then run this in a terminal in the platform-tools folder (on Windows, type `.\adb` instead of `adb`):
 
    ```bash
    adb shell pm grant dev.abdulsamad.warden android.permission.WRITE_SECURE_SETTINGS
@@ -100,21 +86,21 @@ Warden walks you through this in its **Setup** card, and **Help** (the **?** in 
    **Rather skip the computer?** On Android 11+, [Shizuku](https://shizuku.rikka.app/) does the same grant on the phone:
    1. Install Shizuku.
    2. Turn on **Wireless debugging** in Developer options. Wi-Fi must be on.
-   3. In Shizuku, tap **Pairing** and enter the code from **Wireless debugging > Pair device with pairing code**. Then tap **Start**.
+   3. In Shizuku, tap **Pairing**. Open **Wireless debugging > Pair device with pairing code**, and type the code into Shizuku's notification. Back in Shizuku, tap **Start**.
    4. Return to Warden, tap **Grant with Shizuku**, then **Allow**.
 
    You can uninstall Shizuku afterward: the grant stays.
 
-   Either way the grant survives reboots and updates. It is only lost if you uninstall Warden.
+   Either way the grant survives reboots and updates. It is only lost if you uninstall Warden. Afterward you can turn USB and Wireless debugging off again, and leave Developer options on if you like: Warden switches it off only while a watched app is open.
 
 2. **Allow Usage access** so Warden can tell which app is in front.
 3. **Keep Warden running** - exempt it from battery optimization and, on Android 11+, turn off "Pause app activity if unused".
 4. **Allow notifications** (recommended) so you see status and failure alerts.
 5. Pick your **apps to watch**, and check **what to switch off**. Accessibility defaults to **All services**; tap **Choose services** to limit it to specific ones.
-6. Tap **Start monitor**, then **Test** when Warden suggests it (or **Test on this device** any time). Three "Works" results means you are done.
+6. Tap **Start monitor**, then **Test** when Warden suggests it (or **Test on this device** any time). No warnings means you are done ("Already off" or "Not managed" is fine).
 
 > [!IMPORTANT]
-> Some OEMs silently revert `adb_enabled`; Warden detects that by reading every write back and tells you instead of pretending it worked. Run **Test on this device** once on every new phone.
+> Some phones quietly undo setting changes. Warden checks every change and tells you if that happens, instead of pretending it worked. Run **Test on this device** once on every new phone.
 
 ### 📱 Phone-specific steps
 
@@ -145,7 +131,7 @@ A few apps check **the instant they start**. They beat that second, see a settin
 
 1. Make sure the app is under **Apps to watch** and the monitor is on.
 2. In Warden, under **Apps to watch**, tap **Add home screen shortcut** (pick the app if you watch several), then confirm in your launcher's dialog.
-3. If the app is open, force stop it once (long-press its icon, tap **App info**, then **Force stop**). Until now it was opened from its own icon, so it may already have caught the settings on, and bringing it back can't undo a check that already ran. Swiping it away in Recents usually ends it too, but not on every phone. From now on, always open it from that Warden shortcut, not its own icon from the drawer or from Recents. That includes coming back to it: leaving restores your settings, and the shortcut switches them off again before bringing the app back.
+3. If that app is open, force stop it once (that app, not Warden: long-press its icon, tap **App info**, then **Force stop**). Until now it was opened from its own icon, so it may already have caught the settings on, and bringing it back can't undo a check that already ran. Swiping it away in Recents usually ends it too, but not on every phone. From now on, always open it from that Warden shortcut, not its own icon from the drawer or from Recents. That includes coming back to it: leaving restores your settings, and the shortcut switches them off again before bringing the app back.
 
 The shortcut shows the app's icon, usually with a small Warden badge, and goes in a folder like any icon, so you can keep all of them together.
 
@@ -165,11 +151,27 @@ Check these in order:
 6. **Root checks:** Warden can't help with apps that also look for root or a modified system.
 7. **Other blocked apps:** some apps also refuse to run while certain apps are installed, Shizuku among them. Once Warden has its permission you can uninstall Shizuku; the grant stays.
 
+Still stuck? Tap **Report a problem** at the end of Help. It opens a GitHub bug report with your phone and Warden's setup filled in, never your apps or activity, and you see all of it before sending.
+
+## 🚀 Build from source
+
+Needs **JDK 17** and the Android SDK (API 35).
+
+```bash
+# Debug build, installed into the main user profile only
+./gradlew installDebug
+```
+
+Release builds are signed with the project's release key, which is not in this repo; see [docs/RELEASING.md](docs/RELEASING.md). A debug build and a release build can't be installed over each other because they're signed with different keys. Uninstall one first, then redo the one-time grant.
+
+> [!TIP]
+> Installs are pinned to `--user 0`. On Samsung, adb would otherwise also install into the Dual Messenger profile (user 95).
+
 ## 💡 Pro tips
 
 - **Quick adb session?** Pause **until the screen turns off**. It ends by itself, so you can't forget to resume.
 - **Quick Settings tile:** add it to turn the monitor on or off from the shade. Long-press it to open the app.
-- **Hide the notification:** tap **Hide** on it and turn off **Monitor (safe to turn off)**. Warden keeps working.
+- **Hide the notification:** tap **Hide** on it and switch off its **Monitor (safe to turn off)** category. Warden keeps working. That only hides the notification, so don't tap **Stop monitor**.
 - **Lock Warden in Recents** so Clear all never stops it.
 - **New phone or big update?** Run **Test on this device** once.
 

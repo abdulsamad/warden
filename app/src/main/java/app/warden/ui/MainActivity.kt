@@ -1,5 +1,7 @@
 package app.warden.ui
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -123,11 +125,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppTheme {
                 CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background,
-                    ) {
-                        if (showContent) MainScreen(vm = vm, setupVm = setupVm, targetsVm = targetsVm)
+                    // Outermost, so dialogs cover Help and the system bars too.
+                    DialogHost {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.background,
+                        ) {
+                            if (showContent) MainScreen(vm = vm, setupVm = setupVm, targetsVm = targetsVm)
+                        }
                     }
                 }
             }
@@ -291,6 +296,23 @@ private fun MainScreen(
         }
     }
 
+    // Reads the latest state at tap time, so it never reports a stale setup.
+    val reportProblem: () -> Unit = {
+        context.openProblemReport(setup, config, monitorState, vm.lastSelfTest)
+    }
+
+    // A finished Setup card goes last: once set up, the apps you watch matter more. Decided when the
+    // screen opens or comes back from being fully hidden (Warden usually stays alive for days), so
+    // finishing the last step doesn't send the card away while you look at it. ON_START runs before
+    // onResume re-reads the steps, so returning from Settings with the last step done keeps the card
+    // in place until the next visit. It comes back to the top at once if a step is undone.
+    var setupLast by rememberSaveable { mutableStateOf(setup.allDone) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { setupLast = setup.allDone }
+    LaunchedEffect(setup.allDone) { if (!setup.allDone) setupLast = false }
+    val setupCard = @Composable {
+        SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
+    }
+
     // Help opens only on request: the Setup card is the onboarding, so nothing pops up by itself.
     var showGuide by rememberSaveable { mutableStateOf(false) }
     val closeGuide: () -> Unit = { showGuide = false }
@@ -369,7 +391,7 @@ private fun MainScreen(
                 onDismissTestHint = vm::markSelfTestSuggested,
             )
 
-            SetupSection(setupVm, Modifier.bringIntoViewRequester(setupRequester))
+            if (!setupLast) setupCard()
 
             // Common path first: which apps to watch. What gets switched off has good defaults.
             TargetsSection(
@@ -382,9 +404,12 @@ private fun MainScreen(
                 vm,
                 showServicePicker = showServicePicker,
                 onShowServicePickerChange = { showServicePicker = it },
+                onReportProblem = reportProblem,
             )
 
             ActivitySection(vm)
+
+            if (setupLast) setupCard()
         }
         }
     }
@@ -410,6 +435,9 @@ private fun MainScreen(
         // Help is drawn over the main screen in the same window, so nothing tells a screen reader
         // the view changed. A pane title makes TalkBack announce "Help" as it appears.
         val helpTitle = stringResource(R.string.guide_title)
+        // Card order is fixed while Help is open, so granting a step in Settings and coming back
+        // doesn't reshuffle the cards around the one being followed.
+        val guideSetUp = remember { setup.requiredComplete }
         Surface(
             Modifier
                 .fillMaxSize()
@@ -420,7 +448,7 @@ private fun MainScreen(
                 },
             color = MaterialTheme.colorScheme.background,
         ) {
-            GuideScreen(onClose = closeGuide)
+            GuideScreen(setUp = guideSetUp, onClose = closeGuide, onReportProblem = reportProblem)
         }
     }
     }

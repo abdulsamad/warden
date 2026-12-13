@@ -52,12 +52,12 @@
 
     <!-- Protections -->
     <string name="main_protections_title">What to switch off</string>
-    <string name="main_protection_on">On now</string>
-    <string name="main_protection_off">Already off</string>
+    <string name="main_protection_on">Currently on</string>
+    <string name="main_protection_off">Currently off</string>
     <string name="main_protection_unmanaged">Left as is</string>
     <string name="main_a11y_choose_warning">Choose at least one service, or this toggle does nothing</string>
     <string name="main_a11y_choose_button">Choose services</string>
-    <string name="main_a11y_pauses">Pauses: %1$s</string>
+    <string name="main_a11y_pauses">Switches off: %1$s</string>
     <string name="main_a11y_not_installed">%1$s (not installed)</string>
     <string name="main_a11y_picker_title">Accessibility services</string>
     <string name="main_a11y_all">All accessibility services</string>
@@ -67,30 +67,33 @@
     <!-- Self-test -->
     <string name="main_selftest_button">Test on this device</string>
     <string name="main_selftest_title">Test on this device</string>
-    <string name="main_selftest_confirm_body">Briefly turns each managed setting off, checks it stuck, and turns it back on. An active ADB connection will drop for a moment.</string>
+    <string name="main_selftest_confirm_body">Takes a few seconds. Warden switches off each setting it manages, checks it really went off, then switches it back on. Accessibility apps pause for a moment, and a computer connected over USB or wireless debugging disconnects briefly.</string>
     <string name="main_selftest_cancel">Cancel</string>
     <string name="main_selftest_run">Run test</string>
     <string name="main_selftest_running" tools:ignore="TypographyEllipsis">Testing your settings...</string>
     <string name="main_selftest_done">Done</string>
+    <string name="main_selftest_verdict_ok">Works on this phone.</string>
+    <string name="main_selftest_verdict_problem">Something didn\'t work. See below.</string>
     <string name="main_selftest_ok">Works</string>
     <string name="main_selftest_skipped">Not managed</string>
     <string name="main_selftest_already_off">Already off</string>
     <string name="main_selftest_disable_failed">This device blocked turning it off</string>
     <string name="main_selftest_restore_failed">Turned off but couldn\'t turn it back on - check Settings</string>
     <string name="main_selftest_busy">Can\'t test while a protected app is open.</string>
-    <string name="main_selftest_no_permission">Grant the ADB permission first.</string>
+    <string name="main_selftest_no_permission">Do the Allow switching settings step in Setup first.</string>
     <string name="main_selftest_error">The test couldn\'t finish. Check Settings to make sure nothing was left off.</string>
 
     <!-- Recent activity -->
     <string name="main_activity_title">Recent activity</string>
     <string name="main_activity_empty">No sessions yet - they\'ll show up here after you open a watched app.</string>
     <string name="main_activity_in_progress">In progress</string>
-    <string name="main_activity_when_duration">%1$s - %2$s</string>
-    <string name="main_activity_recovered">Recovered</string>
-    <string name="main_activity_turned_off">Turned off: %1$s</string>
-    <string name="main_activity_nothing_off">Nothing turned off</string>
-    <string name="main_activity_failed_disable">Couldn\'t turn off: %1$s</string>
-    <string name="main_activity_failed_restore">Couldn\'t turn back on: %1$s</string>
+    <string name="main_activity_when_duration">%1$s, for %2$s</string>
+    <string name="main_activity_recovered">Put back after Warden restarted</string>
+    <string name="main_activity_turned_off">Switched off: %1$s</string>
+    <string name="main_activity_put_back">Switched off, then put back: %1$s</string>
+    <string name="main_activity_nothing_off">Nothing switched off</string>
+    <string name="main_activity_failed_disable">Couldn\'t switch off: %1$s</string>
+    <string name="main_activity_failed_restore">Couldn\'t put back: %1$s</string>
     <string name="main_activity_show_all">Show all</string>
     <string name="main_activity_show_less">Show less</string>
     <string name="main_activity_clear">Clear</string>

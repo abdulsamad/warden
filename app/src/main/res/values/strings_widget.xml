@@ -23,9 +23,11 @@
     <string name="shortcut_add_choose_title">Add a shortcut for</string>
     <string name="shortcut_add_for_cd">Add %1$s shortcut</string>
     <string name="shortcut_add_cancel">Cancel</string>
-    <string name="shortcut_add_done">%1$s shortcut added. If the app is open, force stop it once, then open it from the shortcut.</string>
+    <!-- Snackbar action after a shortcut or widget is added: App info is where Force stop is. -->
+    <string name="shortcut_add_app_info">App info</string>
+    <string name="shortcut_add_done">%1$s shortcut added. If %1$s is open, force stop it once, then open it from the shortcut.</string>
     <!-- When the launcher can't place shortcuts, the same button places a widget -->
-    <string name="widget_add_done">%1$s widget added. If the app is open, force stop it once, then open it from the widget.</string>
+    <string name="widget_add_done">%1$s widget added. If %1$s is open, force stop it once, then open it from the widget.</string>
 
     <!-- When the launcher can place neither shortcuts nor widgets for an app -->
     <string name="widget_manual_title">Add it from your home screen</string>

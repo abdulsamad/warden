@@ -26,12 +26,12 @@
 
     <!-- Step 2: one-time grant -->
     <string name="setup_grant_title">Allow switching settings</string>
-    <string name="setup_grant_why">A one-time grant through adb. It survives reboots and updates.</string>
+    <string name="setup_grant_why">A one-time grant through adb. It survives reboots and updates, and afterward you can turn debugging off again.</string>
     <string name="setup_grant_command" translatable="false">adb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="setup_grant_copy">Copy</string>
     <string name="setup_grant_copied">Copied</string>
-    <string name="setup_grant_instruction_1">Connect the phone to a computer with adb (USB or Wireless debugging).</string>
-    <string name="setup_grant_instruction_2">Run this. This screen updates by itself.</string>
+    <string name="setup_grant_instruction_1">On a computer, get Google\'s free SDK Platform-Tools, which includes adb. Turn on USB debugging, connect the phone with a data cable and tap Allow on the phone.</string>
+    <string name="setup_grant_instruction_2">In a terminal in the platform-tools folder, run this (on Windows, type .\\adb instead of adb). This screen updates by itself.</string>
     <string name="setup_grant_dev_options_off">Developer options are off. Tap Build number 7 times in About phone.</string>
     <string name="setup_grant_open_dev_options">Open developer options</string>
     <string name="setup_grant_open_about_phone">Open About phone</string>
@@ -43,10 +43,10 @@
     <!-- TalkBack state of the Shizuku disclosure row -->
     <string name="setup_disclosure_expanded">Expanded</string>
     <string name="setup_disclosure_collapsed">Collapsed</string>
-    <string name="setup_shizuku_why">The simpler way: Shizuku does the same grant right on the phone, using Wireless debugging. You can remove it afterward.</string>
+    <string name="setup_shizuku_why">No computer? Shizuku does the same grant right on the phone, using Wireless debugging. You can uninstall it afterward.</string>
     <string name="setup_shizuku_step_1">Install Shizuku.</string>
     <string name="setup_shizuku_step_2">Turn on Wireless debugging in Developer options. Wi-Fi must be on.</string>
-    <string name="setup_shizuku_step_3">In Shizuku, tap Pairing and enter the code from Wireless debugging > Pair device with pairing code. Then tap Start.</string>
+    <string name="setup_shizuku_step_3">In Shizuku, tap Pairing. Open Wireless debugging > Pair device with pairing code, and type the code into Shizuku\'s notification. Back in Shizuku, tap Start.</string>
     <string name="setup_shizuku_step_4">Return to Warden, tap Grant with Shizuku, then Allow.</string>
     <string name="setup_shizuku_get">Get Shizuku</string>
     <string name="setup_shizuku_open">Open Shizuku</string>
@@ -78,8 +78,8 @@
     <string name="setup_tip_samsung_never_sleeping">Samsung: Settings > Battery > Background usage limits > Never sleeping apps, then add Warden. Also check it isn\'t listed under Sleeping or Deep sleeping apps.</string>
     <string name="setup_tip_samsung_keep_open">Samsung: open Recents, tap Warden\'s icon and choose Keep open, so Close all won\'t stop it.</string>
     <string name="setup_tip_lock_recents">Open Recents, long-press Warden (or tap its menu) and choose Lock, so Clear all won\'t stop it.</string>
-    <string name="setup_tip_no_force_stop">Don\'t force stop Warden. If you do, open it once and it restarts the monitor.</string>
-    <string name="setup_tip_notifications">To hide the status notification, tap Hide on it and turn off Monitor. Warden keeps working. Keep Alerts on - that\'s how it tells you a setting didn\'t switch.</string>
+    <string name="setup_tip_no_force_stop">Never force stop Warden itself. If you do, open it once and it restarts the monitor.</string>
+    <string name="setup_tip_notifications">To hide the status notification, tap Hide on it and switch off its Monitor category. That only hides the notification, so don\'t tap Stop monitor. Keep Alerts on - that\'s how it tells you a setting didn\'t switch.</string>
     <string name="setup_tip_reinstall">Reinstalling Warden removes the grant. Do that step again afterward.</string>
     <string name="setup_tips_open_battery">Open battery settings</string>
 

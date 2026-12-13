@@ -11,6 +11,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,13 +54,16 @@ import app.warden.TestOutcome
 
 /**
  * One dialog for the whole confirm -> running -> result flow, so it enters once and the content
- * cross-fades. It cannot be dismissed while the test runs: the settings are mid-flip.
+ * cross-fades. It cannot be dismissed while the test runs: the settings are mid-flip. When the
+ * phone refused something, or the test couldn't finish, it offers [onReportProblem]: that is the
+ * phone-specific case worth hearing about.
  */
 @Composable
 fun SelfTestDialog(
     state: SelfTestUiState,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    onReportProblem: () -> Unit,
 ) {
     if (state == SelfTestUiState.Idle) return
     val dismissible = state != SelfTestUiState.Running
@@ -75,10 +80,7 @@ fun SelfTestDialog(
         when (state) {
             is SelfTestUiState.Result -> if (!verdictFelt) {
                 val result = state.result
-                val passed = result is SelfTestResult.Completed &&
-                    result.outcomes.values.none {
-                        it == TestOutcome.DISABLE_FAILED || it == TestOutcome.RESTORE_FAILED
-                    }
+                val passed = result is SelfTestResult.Completed && !result.hasFailure()
                 if (passed) haptics.confirm() else haptics.reject()
                 verdictFelt = true
             }
@@ -122,8 +124,9 @@ fun SelfTestDialog(
                         SelfTestUiState.Idle -> Unit
                         SelfTestUiState.Confirm -> ConfirmBody(onConfirm, dismiss)
                         SelfTestUiState.Running -> RunningBody()
-                        is SelfTestUiState.Result -> ResultBody(s.result, dismiss)
-                        SelfTestUiState.Failed -> MessageBody(R.string.main_selftest_error, dismiss)
+                        is SelfTestUiState.Result -> ResultBody(s.result, dismiss, onReportProblem)
+                        SelfTestUiState.Failed ->
+                            MessageBody(R.string.main_selftest_error, dismiss, onReportProblem)
                     }
                 }
             }
@@ -161,17 +164,28 @@ private fun RunningBody() {
 }
 
 @Composable
-private fun MessageBody(@StringRes message: Int, onDone: () -> Unit) {
+private fun MessageBody(@StringRes message: Int, onDone: () -> Unit, onReport: (() -> Unit)? = null) {
     Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
-    DoneRow(onDone)
+    DoneRow(onDone, onReport)
 }
 
 @Composable
-private fun ResultBody(result: SelfTestResult, onDone: () -> Unit) {
+private fun ResultBody(result: SelfTestResult, onDone: () -> Unit, onReport: () -> Unit) {
     when (result) {
         SelfTestResult.Busy -> MessageBody(R.string.main_selftest_busy, onDone)
         SelfTestResult.NoPermission -> MessageBody(R.string.main_selftest_no_permission, onDone)
         is SelfTestResult.Completed -> {
+            // The verdict first, so "Already off" or "Not managed" below don't read as a failure.
+            val failed = result.hasFailure()
+            Text(
+                stringResource(
+                    if (failed) R.string.main_selftest_verdict_problem else R.string.main_selftest_verdict_ok,
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Protection.entries.forEach { p ->
                     OutcomeRow(
@@ -180,15 +194,23 @@ private fun ResultBody(result: SelfTestResult, onDone: () -> Unit) {
                     )
                 }
             }
-            DoneRow(onDone)
+            DoneRow(onDone, onReport.takeIf { failed })
         }
     }
 }
 
+/** Done, after Report a problem when [onReport] is set. Wraps onto two lines with large text. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DoneRow(onDone: () -> Unit) {
+private fun DoneRow(onDone: () -> Unit, onReport: (() -> Unit)? = null) {
     Spacer(Modifier.height(16.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    ) {
+        if (onReport != null) {
+            TextButton(onClick = onReport) { Text(stringResource(R.string.report_problem)) }
+        }
         TextButton(onClick = onDone) { Text(stringResource(R.string.main_selftest_done)) }
     }
 }

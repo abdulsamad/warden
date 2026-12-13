@@ -109,7 +109,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // The monitor switches settings off and back while this screen may be open: opening Warden
         // from a watched app restores just after onResume has read them, and a monitor started
         // after a crash restore publishes once it runs. It publishes after writing, so re-read on
-        // each change, or "On now" and "Already off" contradict the device until the next resume.
+        // each change, or "Currently on" and "Currently off" contradict the device until the next resume.
         viewModelScope.launch {
             MonitorStatus.state.drop(1).collect { refreshDeviceValues() }
         }
@@ -125,6 +125,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _selfTest = MutableStateFlow<SelfTestUiState>(SelfTestUiState.Idle)
     val selfTest = _selfTest.asStateFlow()
+
+    /** How the last self-test ended, kept after its dialog closes for Report a problem. */
+    @Volatile
+    var lastSelfTest: SelfTestUiState = SelfTestUiState.Idle
+        private set
 
     /**
      * Called when this app comes to the foreground. Our app being foreground means no target is
@@ -238,13 +243,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         markSelfTestSuggested()
         viewModelScope.launch(Dispatchers.IO) {
             val ctx = getApplication<Application>()
-            _selfTest.value = try {
+            val outcome = try {
                 SelfTestUiState.Result(SelfTest.run(ctx, store))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 SelfTestUiState.Failed
             }
+            lastSelfTest = outcome
+            _selfTest.value = outcome
             refreshDeviceValues()
         }
     }

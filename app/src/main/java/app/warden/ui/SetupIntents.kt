@@ -27,12 +27,12 @@ private fun Context.launchFirst(vararg intents: Intent) {
     }
 }
 
-private fun Context.packageUri(): Uri = Uri.parse("package:$packageName")
+private fun packageUri(packageName: String): Uri = Uri.parse("package:$packageName")
 
 internal fun Context.openUsageAccessSettings() {
     val plain = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        launchFirst(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri()), plain)
+        launchFirst(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri(packageName)), plain)
     } else {
         launchFirst(plain)
     }
@@ -51,19 +51,22 @@ internal fun Context.openAboutPhone() = launchFirst(
 // Direct exemption prompt is intended for apps like this one whose core function needs it.
 @SuppressLint("BatteryLife")
 internal fun Context.requestBatteryExemption() = launchFirst(
-    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri()),
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(packageName)),
     Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
 )
 
-internal fun Context.openAppDetailsSettings() = launchFirst(
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()),
+internal fun Context.openAppDetailsSettings() = openAppDetailsSettings(packageName)
+
+/** App info for [packageName]: where Force stop is. */
+internal fun Context.openAppDetailsSettings(packageName: String) = launchFirst(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(packageName)),
 )
 
 /** Android 11+ "Pause app activity if unused" toggle for Warden. */
 internal fun Context.openUnusedAppSettings() {
-    val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())
+    val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(packageName))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        launchFirst(Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, packageUri()), details)
+        launchFirst(Intent(Intent.ACTION_AUTO_REVOKE_PERMISSIONS, packageUri(packageName)), details)
     } else {
         launchFirst(details)
     }
@@ -82,7 +85,7 @@ internal fun Context.openBatterySettings() = launchFirst(
 internal fun Context.openNotificationSettings() = launchFirst(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri()),
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(packageName)),
 )
 
 /** Shizuku's own app, where the user starts it with Wireless debugging. */

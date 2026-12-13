@@ -66,7 +66,7 @@ fun SetupSection(vm: SetupViewModel, modifier: Modifier = Modifier) {
     val recommendedLeft = recommended.count { !it }
     val doneCount = listOf(state.usageAccess, state.writeSecureSettings).count { it } +
         recommended.count { it }
-    val allDone = doneCount == totalSteps
+    val allDone = state.allDone
 
     Card(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {

@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +68,8 @@ private class GuideSection(
     val commandAfter: Int? = null,
     /** Ends with Report a problem: the last stop when nothing above helped. */
     val report: Boolean = false,
+    /** Shows the installed version and Check for updates. */
+    val updates: Boolean = false,
 )
 
 private val restoreSection = GuideSection(
@@ -140,9 +143,12 @@ private val troubleSection = GuideSection(
     report = true,
 )
 
+// Last in both orders: rarely why Help is opened, but where people look for the version.
+private val updatesSection = GuideSection(R.string.guide_updates_title, updates = true)
+
 /** Before setup: how to get going, in order. */
 private val beforeSetupOrder = listOf(
-    restoreSection, setupSection, targetsSection, dailySection, widgetSection, tipsSection, troubleSection,
+    restoreSection, setupSection, targetsSection, dailySection, widgetSection, tipsSection, troubleSection, updatesSection,
 )
 
 /**
@@ -150,7 +156,7 @@ private val beforeSetupOrder = listOf(
  * one-time setup, already done, goes last.
  */
 private val afterSetupOrder = listOf(
-    restoreSection, troubleSection, widgetSection, dailySection, tipsSection, targetsSection, setupSection,
+    restoreSection, troubleSection, widgetSection, dailySection, tipsSection, targetsSection, setupSection, updatesSection,
 )
 
 /**
@@ -317,6 +323,24 @@ private fun GuideBody(section: GuideSection, onReportProblem: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             TonalButton(stringResource(R.string.report_problem), onClick = onReportProblem)
+        }
+        if (section.updates) {
+            val context = LocalContext.current
+            val version = remember(context) { context.appVersion() }
+            Text(
+                stringResource(R.string.guide_updates_version, version),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            // Uninstalling first would lose the grant, the hardest setup step, so say "over".
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.guide_updates_install),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            TonalButton(stringResource(R.string.guide_updates_check)) { context.openLatestRelease() }
         }
     }
 }

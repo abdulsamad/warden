@@ -56,4 +56,10 @@
     <string name="guide_trouble_root">Root or modified-system checks are beyond Warden.</string>
     <string name="guide_trouble_uninstall">Uninstalling Warden while a watched app is open leaves those settings off.</string>
     <string name="guide_trouble_report">Still stuck? Report it on GitHub with your phone and setup filled in, never your apps. You see all of it before sending.</string>
+
+    <!-- Updates. Warden has no internet access, so it can't check by itself. -->
+    <string name="guide_updates_title">Updates</string>
+    <string name="guide_updates_version">You have version %1$s. Warden has no internet access, so it can\'t check by itself.</string>
+    <string name="guide_updates_install">If GitHub shows a newer version, download warden.apk and install it over this one. Your settings and the permission stay.</string>
+    <string name="guide_updates_check">Check for updates</string>
 </resources>

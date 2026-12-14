@@ -151,7 +151,7 @@ Check these in order:
 6. **Root checks:** Warden can't help with apps that also look for root or a modified system.
 7. **Other blocked apps:** some apps also refuse to run while certain apps are installed, Shizuku among them. Once Warden has its permission you can uninstall Shizuku; the grant stays.
 
-Still stuck? Tap **Report a problem** at the end of Help. It opens a GitHub bug report with your phone and Warden's setup filled in, never your apps or activity, and you see all of it before sending.
+Still stuck? Tap **Report a problem** at the end of **Not working?** in Help. It opens a GitHub bug report with your phone and Warden's setup filled in, never your apps or activity, and you see all of it before sending.
 
 ## 🚀 Build from source
 

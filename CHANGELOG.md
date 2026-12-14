@@ -6,6 +6,12 @@ All notable changes to Warden are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Added
+
+- Check for updates, at the end of Help. It shows your Warden version and opens the newest release on GitHub. Warden still has no internet access, so it never checks by itself.
+
 ## [1.3.0] - 2026-12-13
 
 ### Added

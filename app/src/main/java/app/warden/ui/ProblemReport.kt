@@ -1,16 +1,11 @@
 package app.warden.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import app.warden.AppConfig
 import app.warden.MonitorState
 import app.warden.Protection
-import app.warden.R
 import app.warden.SelfTestResult
 import app.warden.TestOutcome
 
@@ -47,27 +42,8 @@ internal fun Context.openProblemReport(
         .appendQueryParameter(FIELD_PHONE, phoneDescription())
         .appendQueryParameter(FIELD_DETAILS, reportDetails(setup, config, state, selfTest))
         .build()
-    val view = Intent(Intent.ACTION_VIEW, uri)
-    // The default browser first: an installed GitHub app may claim github.com links and open its
-    // own new issue screen, dropping the template and everything filled in. Without a default
-    // browser (the resolver answers as "android"), any handler.
-    val browser = packageManager
-        .resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://")), PackageManager.MATCH_DEFAULT_ONLY)
-        ?.activityInfo?.packageName
-        ?.takeIf { it != "android" }
-    for (intent in listOfNotNull(browser?.let { Intent(view).setPackage(it) }, view)) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            // try the next one
-        }
-    }
-    Toast.makeText(this, R.string.report_no_browser, Toast.LENGTH_LONG).show()
+    openInBrowser(uri)
 }
-
-private fun Context.appVersion(): String =
-    runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "unknown"
 
 private fun phoneDescription(): String {
     val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }

@@ -4,8 +4,12 @@
 #
 #   scripts/release.sh 1.2.3            build, verify, create the draft release for v1.2.3
 #   scripts/release.sh 1.2.3 --dry-run  build and verify only; no git checks, no tag, no upload
+#   scripts/release.sh 1.2.3 --publish  no build; verify what is in dist/ and create the draft
 #
-# Needs: ~/.android/keystores/warden/{release.keystore,signing.env}, the Android SDK build-tools (apksigner),
+# The workflow runs --dry-run and --publish on separate machines, so the build, which runs code
+# from plugins and libraries, never shares one with the token that can publish.
+#
+# Needs: ~/.android/keystores/warden/{release.keystore,signing.env}, the Android SDK build-tools (apksigner, aapt2),
 # and an authenticated `gh`. See docs/RELEASING.md.
 set -euo pipefail
 
@@ -16,9 +20,17 @@ EXPECTED_CERT_SHA256="96d1023748eafd441ae6ce8872aad979306a37b8564a396f08c43ce8db
 die() { echo "release: $*" >&2; exit 1; }
 
 VERSION="${1:-}"
+BUILD=true
 DRY_RUN=false
-[[ "${2:-}" == "--dry-run" ]] && DRY_RUN=true
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: scripts/release.sh MAJOR.MINOR.PATCH [--dry-run]"
+USAGE="usage: scripts/release.sh MAJOR.MINOR.PATCH [--dry-run | --publish]"
+[[ $# -le 2 ]] || die "$USAGE"
+case "${2:-}" in
+    "") ;;
+    --dry-run) DRY_RUN=true ;;
+    --publish) BUILD=false ;;
+    *) die "unknown option $2; $USAGE" ;;
+esac
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "$USAGE"
 TAG="v$VERSION"
 
 cd "$(git rev-parse --show-toplevel)"
@@ -49,32 +61,38 @@ if ! $DRY_RUN; then
 fi
 
 # --- build -------------------------------------------------------------------------------------
-./gradlew --no-daemon clean lintRelease assembleRelease
+OUT="dist/warden.apk"
+if $BUILD; then
+    # For a full release run by hand: keep a GitHub token set in the shell out of the build's environment.
+    env -u GH_TOKEN -u GITHUB_TOKEN ./gradlew --no-daemon clean lintRelease assembleRelease
 
-APK="app/build/outputs/apk/release/app-release.apk"
-MAPPING="app/build/outputs/mapping/release/mapping.txt"
-[[ -f "$APK" ]] || die "no signed release APK at $APK"
+    APK="app/build/outputs/apk/release/app-release.apk"
+    MAPPING="app/build/outputs/mapping/release/mapping.txt"
+    [[ -f "$APK" ]] || die "no signed release APK at $APK"
+    mkdir -p dist
+    # Nothing from an earlier version may end up in this release.
+    rm -f "$OUT" "$OUT.sha256" dist/warden-mapping.txt
+    cp "$APK" "$OUT"
+    (cd dist && shasum -a 256 "warden.apk" > "warden.apk.sha256")
+    if [[ -f "$MAPPING" ]]; then cp "$MAPPING" "dist/warden-mapping.txt"; fi
+fi
+[[ -f "$OUT" && -f "$OUT.sha256" ]] || die "$OUT or its checksum is missing; build it first (run without --publish)"
 
-# --- verify the signature ----------------------------------------------------------------------
+# --- verify ------------------------------------------------------------------------------------
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 APKSIGNER=$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
 [[ -x "$APKSIGNER" ]] || die "apksigner not found under $SDK/build-tools"
-"$APKSIGNER" verify --verbose "$APK" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" \
+"$APKSIGNER" verify --verbose "$OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" \
     || die "APK is not v2-signed"
 # build-tools 37 prints "V2 Signer: certificate ...", older ones "Signer #1 certificate ...". Every
 # signer is kept, so a second, different certificate also fails the comparison.
-ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
+ACTUAL=$("$APKSIGNER" verify --print-certs "$OUT" \
     | awk -F': ' '!/^Source Stamp/ && /certificate SHA-256 digest/ {print tolower($NF)}' | sort -u)
 [[ "$ACTUAL" == "$EXPECTED_CERT_SHA256" ]] || die "APK is signed with an unexpected certificate ($ACTUAL)"
-
-# --- stage the assets --------------------------------------------------------------------------
-mkdir -p dist
-OUT="dist/warden.apk"
-cp "$APK" "$OUT"
-(cd dist && shasum -a 256 "warden.apk" > "warden.apk.sha256")
-[[ -f "$MAPPING" ]] && cp "$MAPPING" "dist/warden-mapping.txt"
+[[ "$("${APKSIGNER%/*}/aapt2" dump badging "$OUT")" == *" versionName='$VERSION' "* ]] || die "$OUT is not version $VERSION"
+(cd dist && shasum -a 256 -c "warden.apk.sha256" >/dev/null) || die "$OUT does not match its checksum"
 SHA=$(cut -d' ' -f1 "$OUT.sha256")
-echo "release: built $OUT"
+echo "release: verified $OUT"
 echo "release: sha256 $SHA"
 
 if $DRY_RUN; then

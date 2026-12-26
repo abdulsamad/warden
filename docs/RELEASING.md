@@ -2,6 +2,8 @@
 
 Releases are built and signed on GitHub by the **Release** workflow (`.github/workflows/release.yml`), which runs `scripts/release.sh` and leaves a draft on [GitHub Releases](https://github.com/abdulsamad/warden/releases). You test the draft's APK, then publish it. Obtainium users get it automatically.
 
+The workflow has two jobs on separate machines. **build** has the signing key and runs Gradle, but its GitHub token can only read. **draft** can publish, but never runs Gradle or sees the key, and it checks the APK again before creating the draft. Code from a plugin or library still runs next to the key during the build, so review dependency changes before you approve a run.
+
 ## 🔑 Signing key (one-time)
 
 The release key is **not** in this repository.
@@ -83,7 +85,7 @@ GitHub now holds a copy of the key, so anyone who takes over the maintainer's ac
 
    This creates the tag. If `gh` answers 404, publish from the Releases page. To reject a draft instead, run `gh release delete vx.y.z`; also delete any older draft that a newer version replaces, so it can't be published over it.
 
-`scripts/release.sh x.y.z --dry-run` still builds and verifies on your machine, without uploading anything. If GitHub Actions is unavailable, `scripts/release.sh x.y.z` creates the same draft from there.
+`scripts/release.sh x.y.z --dry-run` still builds and verifies on your machine, without uploading anything. If GitHub Actions is unavailable, `scripts/release.sh x.y.z` creates the same draft from there. `--publish` skips the build and creates the draft from what is already in `dist/`; the workflow uses it for its second job.
 
 The script stops at the first problem. Before creating the draft it checks that:
 - `gh` is installed and logged in
@@ -92,7 +94,7 @@ The script stops at the first problem. Before creating the draft it checks that:
 - the version is higher than the last `v*` tag (Android won't install a lower version over a higher one)
 - `VERSION_NAME` and the changelog section match the version
 
-It then runs `lintRelease` and `assembleRelease`, checks the APK is v2-signed **with the expected certificate**, and creates the draft release with these assets (run by hand, it asks for confirmation first):
+It then runs `lintRelease` and `assembleRelease`, checks that the APK is v2-signed **with the expected certificate**, has the right version and matches its checksum, and creates the draft release with these assets (run by hand, it asks for confirmation first):
 
 | Asset | Purpose |
 |---|---|

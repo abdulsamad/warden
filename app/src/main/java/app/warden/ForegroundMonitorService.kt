@@ -40,8 +40,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Watches the foreground app (via UsageStatsManager, not an accessibility service) and genuinely
- * disables the managed settings while a target app is in front, restoring them [LEAVE_GRACE_MS]
- * after it stops being the active, visible app, or at once on screen off, pause or opening Warden.
+ * disables the managed settings while a target app is in front, restoring them
+ * [AppConfig.restoreDelay] after it stops being the active, visible app, or at once on screen off, pause or opening Warden.
  *
  * Memory/battery: one reused event object, change-detection so transitions run only on an actual
  * foreground change, the active snapshot kept in memory (DataStore is touched only at transitions as
@@ -473,7 +473,7 @@ class ForegroundMonitorService : Service() {
                     }
                 }
                 leaveDeadline == 0L -> {
-                    leaveDeadline = SystemClock.elapsedRealtime() + LEAVE_GRACE_MS
+                    leaveDeadline = SystemClock.elapsedRealtime() + cfg.restoreDelay.millis
                     publish(current!!.state(leaving = true))
                 }
             }
@@ -690,8 +690,6 @@ class ForegroundMonitorService : Service() {
         private const val REQUEST_DISMISSED = 4
         private const val TAG = "WardenMonitor"
 
-        /** How long settings stay off after the user leaves a watched app, in case they come back. */
-        private const val LEAVE_GRACE_MS = 15_000L
         private const val POLL_INTERVAL_MS = 750L
         private const val IDLE_INTERVAL_MS = 5_000L
         private const val QUERY_OVERLAP_MS = 2_000L

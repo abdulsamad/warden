@@ -43,6 +43,8 @@ data class AppConfig(
      * [PAUSE_UNTIL_SCREEN_OFF] = paused until the screen next turns off.
      */
     val pausedUntil: Long = 0L,
+    /** How long settings stay off after the user leaves a watched app, in case they come back. */
+    val restoreDelay: RestoreDelay = RestoreDelay.DEFAULT,
 ) {
     val pausedUntilScreenOff: Boolean get() = pausedUntil == PAUSE_UNTIL_SCREEN_OFF
 
@@ -62,6 +64,24 @@ enum class PauseLength {
         MINUTES_15 -> now + 15 * 60_000L
         HOUR -> now + 60 * 60_000L
         UNTIL_SCREEN_OFF -> PAUSE_UNTIL_SCREEN_OFF
+    }
+}
+
+/**
+ * The waits offered before settings come back. A fixed list, so the wait is never zero (an app that
+ * re-checks as the user returns would catch the settings on) nor long enough to strand someone
+ * without an accessibility service. [seconds] is what is saved.
+ */
+enum class RestoreDelay(val seconds: Int) {
+    SECONDS_5(5), SECONDS_15(15), SECONDS_30(30), MINUTE_1(60), MINUTES_2(120);
+
+    val millis: Long get() = seconds * 1_000L
+
+    companion object {
+        val DEFAULT = SECONDS_15
+
+        /** [DEFAULT] when nothing is saved, or the saved value is no longer offered. */
+        fun fromSeconds(seconds: Int?): RestoreDelay = entries.firstOrNull { it.seconds == seconds } ?: DEFAULT
     }
 }
 
@@ -92,6 +112,7 @@ class ConfigStore(private val context: Context) {
         val MANAGE_A11Y = booleanPreferencesKey("manage_a11y")
         val MONITOR_ENABLED = booleanPreferencesKey("monitor_enabled")
         val PAUSED_UNTIL = longPreferencesKey("paused_until")
+        val RESTORE_DELAY = intPreferencesKey("restore_delay_seconds")
         val SELF_TEST_SUGGESTED = booleanPreferencesKey("self_test_suggested")
 
         val SNAP_ACTIVE = booleanPreferencesKey("snap_active")
@@ -116,6 +137,7 @@ class ConfigStore(private val context: Context) {
             manageAccessibility = p[Keys.MANAGE_A11Y] ?: true,
             monitorEnabled = p[Keys.MONITOR_ENABLED] ?: false,
             pausedUntil = p[Keys.PAUSED_UNTIL] ?: 0L,
+            restoreDelay = RestoreDelay.fromSeconds(p[Keys.RESTORE_DELAY]),
         )
     }
 
@@ -168,6 +190,7 @@ class ConfigStore(private val context: Context) {
     suspend fun setManageA11y(v: Boolean) = edit { it[Keys.MANAGE_A11Y] = v }
     suspend fun setMonitorEnabled(v: Boolean) = edit { it[Keys.MONITOR_ENABLED] = v }
     suspend fun setPausedUntil(v: Long) = edit { it[Keys.PAUSED_UNTIL] = v }
+    suspend fun setRestoreDelay(v: RestoreDelay) = edit { it[Keys.RESTORE_DELAY] = v.seconds }
 
     /** Ends a "until screen off" pause; leaves timed pauses alone. One transaction, so never racy. */
     suspend fun endScreenOffPause() = edit { p ->

@@ -15,6 +15,7 @@ import app.warden.ConfigStore
 import app.warden.ForegroundMonitorService
 import app.warden.MonitorStatus
 import app.warden.Recovery
+import app.warden.RestoreDelay
 import app.warden.PauseLength
 import app.warden.SelfTest
 import app.warden.SelfTestResult
@@ -206,6 +207,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setManageUsb(v: Boolean) = viewModelScope.launch { store.setManageUsb(v) }
     fun setManageDev(v: Boolean) = viewModelScope.launch { store.setManageDev(v) }
     fun setManageA11y(v: Boolean) = viewModelScope.launch { store.setManageA11y(v) }
+
+    fun setRestoreDelay(v: RestoreDelay) = viewModelScope.launch { store.setRestoreDelay(v) }
 
     fun setMonitor(enabled: Boolean) = viewModelScope.launch {
         store.setMonitorEnabled(enabled)

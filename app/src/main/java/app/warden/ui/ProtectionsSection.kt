@@ -5,11 +5,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,8 +28,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +47,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
@@ -49,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.warden.AppConfig
 import app.warden.Protection
 import app.warden.R
+import app.warden.RestoreDelay
 
 /**
  * Which settings Warden manages, what the device says they are right now, and the self-test.
@@ -148,6 +161,9 @@ fun ProtectionsSection(
         }
 
         Spacer(Modifier.height(8.dp))
+        RestoreDelayRow(config.restoreDelay, vm::setRestoreDelay)
+
+        Spacer(Modifier.height(8.dp))
         TonalButton(stringResource(R.string.main_selftest_button)) { vm.requestSelfTest() }
     }
 
@@ -217,6 +233,99 @@ private fun ToggleRow(
         Switch(checked = checked, onCheckedChange = null)
     }
 }
+
+// ---- restore delay ----
+
+/**
+ * How long settings stay off after leaving a watched app. The whole row is the tap target; the
+ * menu opens from the value it changes.
+ */
+@Composable
+private fun RestoreDelayRow(delay: RestoreDelay, onChange: (RestoreDelay) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val source = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(
+                interactionSource = source,
+                indication = LocalIndication.current,
+                role = Role.DropdownList,
+            ) { open = true }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(stringResource(R.string.main_restore_delay_label))
+            Text(
+                stringResource(R.string.main_restore_delay_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box {
+            Row(Modifier.pressScale(source), verticalAlignment = Alignment.CenterVertically) {
+                val enter = motionTween<Float>()
+                val exit = exitTween<Float>()
+                AnimatedContent(
+                    targetState = delay,
+                    // No size animation: it would lay the row out again on every frame.
+                    transitionSpec = { (fadeIn(enter) togetherWith fadeOut(exit)).using(null) },
+                    contentAlignment = Alignment.CenterEnd,
+                    label = "restoreDelay",
+                ) { shown ->
+                    Text(
+                        restoreDelayText(shown),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.hiddenWhileExiting(this),
+                    )
+                }
+                val turn by animateFloatAsState(
+                    targetValue = if (open) 180f else 0f,
+                    animationSpec = if (open) motionTween() else exitTween(),
+                    label = "restoreDelayChevron",
+                )
+                // Decorative: the row's role already says it opens a list.
+                Icon(
+                    Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.graphicsLayer { rotationZ = turn },
+                )
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                RestoreDelay.entries.forEach { option ->
+                    val chosen = option == delay
+                    DropdownMenuItem(
+                        text = { Text(restoreDelayText(option)) },
+                        // Decorative: `selected` below says it to screen readers.
+                        trailingIcon = if (chosen) {
+                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            open = false
+                            onChange(option)
+                        },
+                        modifier = Modifier.semantics { selected = chosen },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun restoreDelayText(delay: RestoreDelay): String =
+    if (delay.seconds < 60) {
+        pluralStringResource(R.plurals.main_restore_delay_seconds, delay.seconds, delay.seconds)
+    } else {
+        val minutes = delay.seconds / 60
+        pluralStringResource(R.plurals.main_restore_delay_minutes, minutes, minutes)
+    }
 
 // ---- accessibility service picker ----
 

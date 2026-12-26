@@ -63,6 +63,16 @@
     <string name="main_a11y_all">All accessibility services</string>
     <string name="main_a11y_all_desc">Every enabled service, including ones you turn on later</string>
     <string name="main_a11y_done">Done</string>
+    <string name="main_restore_delay_label">Turn back on after</string>
+    <string name="main_restore_delay_hint">Once you leave a watched app</string>
+    <plurals name="main_restore_delay_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <plurals name="main_restore_delay_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 
     <!-- Self-test -->
     <string name="main_selftest_button">Test on this device</string>

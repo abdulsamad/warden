@@ -6,6 +6,10 @@ All notable changes to Warden are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Choose how long settings stay off after you leave a watched app: 5, 15 or 30 seconds, or 1 or 2 minutes. It's "Turn back on after", under What to switch off, and stays at 15 seconds unless you change it. Turning the screen off, pausing or opening Warden still restores right away.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added

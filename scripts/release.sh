@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Build, verify and publish a Warden release to GitHub Releases.
+# Build and verify a Warden release, and upload it to GitHub Releases as a draft.
+# Normally run by .github/workflows/release.yml; publishing the draft is done by hand.
 #
-#   scripts/release.sh 1.2.3            build, verify, tag v1.2.3, push the tag, create the release
+#   scripts/release.sh 1.2.3            build, verify, create the draft release for v1.2.3
 #   scripts/release.sh 1.2.3 --dry-run  build and verify only; no git checks, no tag, no upload
 #
 # Needs: ~/.android/keystores/warden/{release.keystore,signing.env}, the Android SDK build-tools (apksigner),
@@ -78,9 +79,9 @@ if $DRY_RUN; then
     exit 0
 fi
 
-# --- publish -----------------------------------------------------------------------------------
+# --- draft -----------------------------------------------------------------------------------
 if [[ -t 0 ]]; then
-    read -r -p "Tag $TAG, push it and publish the GitHub release? [y/N] " answer
+    read -r -p "Create the draft GitHub release $TAG? [y/N] " answer
     [[ "$answer" == "y" || "$answer" == "Y" ]] || die "aborted"
 fi
 
@@ -92,9 +93,8 @@ BODY="$NOTES
 **SHA-256** of \`warden.apk\`: \`$SHA\`
 **Signing certificate SHA-256:** \`$EXPECTED_CERT_SHA256\`"
 
-git tag -a "$TAG" -m "Warden $VERSION"
-git push origin "$TAG"
 ASSETS=("$OUT" "$OUT.sha256")
 [[ -f "dist/warden-mapping.txt" ]] && ASSETS+=("dist/warden-mapping.txt")
-gh release create "$TAG" "${ASSETS[@]}" --verify-tag --title "Warden $VERSION" --notes "$BODY"
-echo "release: published $TAG"
+# GitHub creates the tag on this commit when the draft is published, so a rejected draft leaves no tag.
+gh release create "$TAG" "${ASSETS[@]}" --draft --target "$(git rev-parse HEAD)" --title "Warden $VERSION" --notes "$BODY"
+echo "release: created draft $TAG - test its APK, then publish it"

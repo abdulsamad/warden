@@ -1,0 +1,47 @@
+# Builds and signs a release with scripts/release.sh and leaves it as a draft, to be tested on a
+# phone and published by hand. See docs/RELEASING.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release (MAJOR.MINOR.PATCH)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Holds the signing secrets. Its protection rules (approval, main only) live in the repo settings.
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the script compares the version against every tag
+          persist-credentials: false
+      # No dependency cache: nothing from an earlier run should end up in a signed APK.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WARDEN_KEYSTORE_BASE64 }}
+          SIGNING_ENV: ${{ secrets.WARDEN_SIGNING_ENV }}
+        run: |
+          umask 077
+          dir="$HOME/.android/keystores/warden"
+          mkdir -p "$dir"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$dir/release.keystore"
+          # The last definition wins, so this replaces the path from the maintainer's machine.
+          printf '%s\nWARDEN_RELEASE_KEYSTORE=%s\n' "$SIGNING_ENV" "$dir/release.keystore" > "$dir/signing.env"
+      - name: Build, verify and create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: scripts/release.sh "$VERSION"

@@ -1,6 +1,6 @@
 # 🚢 Releasing Warden
 
-Releases are built and signed on the maintainer's machine and published to [GitHub Releases](https://github.com/abdulsamad/warden/releases) by `scripts/release.sh`. Obtainium users get them automatically.
+Releases are built and signed on GitHub by the **Release** workflow (`.github/workflows/release.yml`), which runs `scripts/release.sh` and leaves a draft on [GitHub Releases](https://github.com/abdulsamad/warden/releases). You test the draft's APK, then publish it. Obtainium users get it automatically.
 
 ## 🔑 Signing key (one-time)
 
@@ -34,6 +34,22 @@ WARDEN_RELEASE_KEY_PASSWORD=...
 
 Without this file, `assembleRelease` fails on purpose rather than producing an unsigned or debug-signed APK.
 
+## 🔒 GitHub setup (one-time)
+
+The workflow reads the key from an environment named `release`. Create it **before** adding the secrets:
+
+1. **Settings > Environments > New environment**, name it `release`.
+2. Turn on **Required reviewers** and add yourself. Leave **Prevent self-review** off, and turn off **Allow administrators to bypass**.
+3. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
+4. Add the two secrets to the environment (not to the repository):
+
+   ```bash
+   base64 -i ~/.android/keystores/warden/release.keystore | gh secret set WARDEN_KEYSTORE_BASE64 --env release
+   gh secret set WARDEN_SIGNING_ENV --env release < ~/.android/keystores/warden/signing.env
+   ```
+
+GitHub now holds a copy of the key, so anyone who takes over the maintainer's account could use it. Keep two-factor authentication on, and review any change under `.github/workflows/` or `scripts/release.sh` carefully. Secrets can't be read back, so they are not a backup.
+
 ## 🔢 Versioning
 
 - `VERSION_NAME` in `gradle.properties` is the only place the version is set (semver `MAJOR.MINOR.PATCH`, each part 0-99).
@@ -45,27 +61,38 @@ Without this file, `assembleRelease` fails on purpose rather than producing an u
 1. Move the notes from `## [Unreleased]` in `CHANGELOG.md` into a new `## [x.y.z] - YYYY-MM-DD` section.
 2. Set `VERSION_NAME=x.y.z` in `gradle.properties`.
 3. Commit, push `main`.
-4. Optionally check the build first, with no tag and no upload:
+4. Start the workflow and approve the run when GitHub asks:
 
    ```bash
-   scripts/release.sh x.y.z --dry-run
+   gh workflow run release.yml -f version=x.y.z
    ```
 
-5. Install `dist/warden.apk` on a phone and run through the app: setup, **Test on this device**, open and leave a watched app. R8 only runs on release builds, so the debug build doesn't prove this.
-6. Publish:
+5. Download the APK from the draft and install it on a phone:
 
    ```bash
-   scripts/release.sh x.y.z
+   gh release download vx.y.z -p warden.apk -D dist --clobber
+   adb install -r dist/warden.apk
    ```
 
-The script stops at the first problem. Before publishing it checks that:
+   Run through the app: setup, **Test on this device**, open and leave a watched app. R8 only runs on release builds, so the debug build doesn't prove this.
+6. Publish the draft, on the Releases page or with:
+
+   ```bash
+   gh release edit vx.y.z --draft=false --latest
+   ```
+
+   This creates the tag. To reject a draft instead, run `gh release delete vx.y.z`.
+
+`scripts/release.sh x.y.z --dry-run` still builds and verifies on your machine, without uploading anything. If GitHub Actions is unavailable, `scripts/release.sh x.y.z` creates the same draft from there.
+
+The script stops at the first problem. Before creating the draft it checks that:
 - `gh` is installed and logged in
-- you're on a clean `main` that matches `origin`
+- it's on a clean `main` that matches `origin`
 - the tag (locally and on `origin`) and the GitHub release don't exist yet
 - the version is higher than the last `v*` tag (Android won't install a lower version over a higher one)
 - `VERSION_NAME` and the changelog section match the version
 
-It then runs `lintRelease` and `assembleRelease`, checks the APK is v2-signed **with the expected certificate**, and asks for confirmation. Finally it tags, pushes the tag, and creates the release with these assets:
+It then runs `lintRelease` and `assembleRelease`, checks the APK is v2-signed **with the expected certificate**, and creates the draft release with these assets (run by hand, it asks for confirmation first):
 
 | Asset | Purpose |
 |---|---|
@@ -84,5 +111,5 @@ gh release verify-asset vX.Y.Z warden.apk
 ## 🧯 If something goes wrong
 
 - **Wrong release published:** its files and tag are locked, so don't try to fix it in place. Release a **new patch version** with the fix, and edit the bad release's notes to say which version replaces it. Never reuse a version number: installed copies and Obtainium have already seen it.
-- **Tag pushed, but creating the release failed** (network or `gh` error): only a published release is locked. If nothing shows on the Releases page, nobody has seen the version, so it's safe to reuse. Remove the tag with `git push --delete origin vX.Y.Z && git tag -d vX.Y.Z`, plus any half-made draft with `gh release delete vX.Y.Z`, fix the cause and run the script again. If the release did get published, treat it as **Wrong release published** above.
-- **Script refuses the certificate:** the build picked up a different key. Check `~/.android/keystores/warden/signing.env` before doing anything else.
+- **The workflow failed:** no tag exists yet. Delete any half-made draft with `gh release delete vX.Y.Z`, fix the cause and run it again.
+- **Script refuses the certificate:** the build picked up a different key. Check the environment secrets (or `~/.android/keystores/warden/signing.env` for a local run) before doing anything else.

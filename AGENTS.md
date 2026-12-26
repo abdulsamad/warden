@@ -17,7 +17,7 @@ Guidance for AI agents and human contributors working on **Warden**. Read this b
 ./gradlew assembleDebug        # build debug APK
 ./gradlew installDebug         # install to user 0 only (see installation block in app/build.gradle.kts)
 ./gradlew assembleRelease      # R8 + shrinkResources; needs the release key (fails without it)
-scripts/release.sh 1.2.3 --dry-run   # build + verify a release locally, publish nothing
+scripts/release.sh 1.2.3 --dry-run   # build + verify a release locally, upload nothing
 ./gradlew lint                 # Android lint
 ```
 
@@ -104,8 +104,8 @@ The icon geometry is defined in `res/values/paths.xml` and `res/drawable/ic_laun
 
 - ➕ Add, remove or upgrade a dependency (versions live in `gradle/libs.versions.toml`, and in `site/package.json` for the website).
 - 🔐 Add or remove a manifest permission, or change the foreground service type.
-- 🔑 Change signing, `applicationId`, or the `--user 0` install option. Never read, print, move or commit anything in `~/.android/keystores/warden/` (the release keystore and `signing.env`).
-- 🚢 Publish a release (`scripts/release.sh` without `--dry-run`), push a tag, or delete a release. See [docs/RELEASING.md](docs/RELEASING.md).
+- 🔑 Change signing (including the workflows and their secrets), `applicationId`, or the `--user 0` install option. Never read, print, move or commit anything in `~/.android/keystores/warden/` (the release keystore and `signing.env`).
+- 🚢 Start the Release workflow, run `scripts/release.sh` without `--dry-run`, publish a draft, push a tag, or delete a release. See [docs/RELEASING.md](docs/RELEASING.md).
 - 🧠 Change any core invariant above, the lock scope, or the snapshot format (`ConfigStore` keys are persisted on real devices - changing them needs a migration).
 - 📦 Commit or push.
 

@@ -211,7 +211,7 @@ warden/
 │   └── ui/                           # 🎨 Compose screens and view models
 ├── app/src/main/aidl/                # IGrantService, the one Shizuku call
 ├── app/src/main/res/                 # strings_<feature>.xml, icons, themes
-├── scripts/release.sh                # 📦 build, verify and publish a release
+├── scripts/release.sh                # 📦 build, verify and draft a release
 ├── site/                             # 🌐 landing page (Astro), warden.abdulsamad.dev
 ├── CHANGELOG.md                      # 📝 release notes
 └── docs/

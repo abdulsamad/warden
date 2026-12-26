@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -244,19 +244,17 @@ private fun ToggleRow(
 private fun RestoreDelayRow(delay: RestoreDelay, onChange: (RestoreDelay) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(
-                interactionSource = source,
-                indication = LocalIndication.current,
-                role = Role.DropdownList,
-            ) { open = true }
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 16.dp)) {
+    val row = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 48.dp)
+        .clickable(
+            interactionSource = source,
+            indication = LocalIndication.current,
+            role = Role.DropdownList,
+        ) { open = true }
+        .padding(vertical = 4.dp)
+    val label: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
             Text(stringResource(R.string.main_restore_delay_label))
             Text(
                 stringResource(R.string.main_restore_delay_hint),
@@ -264,6 +262,8 @@ private fun RestoreDelayRow(delay: RestoreDelay, onChange: (RestoreDelay) -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+    val value: @Composable () -> Unit = {
         Box {
             Row(Modifier.pressScale(source), verticalAlignment = Alignment.CenterVertically) {
                 val enter = motionTween<Float>()
@@ -295,7 +295,7 @@ private fun RestoreDelayRow(delay: RestoreDelay, onChange: (RestoreDelay) -> Uni
                     modifier = Modifier.graphicsLayer { rotationZ = turn },
                 )
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            AppMenu(expanded = open, onDismiss = { open = false }) {
                 RestoreDelay.entries.forEach { option ->
                     val chosen = option == delay
                     DropdownMenuItem(
@@ -314,6 +314,18 @@ private fun RestoreDelayRow(delay: RestoreDelay, onChange: (RestoreDelay) -> Uni
                     )
                 }
             }
+        }
+    }
+    // Side by side, large text would squeeze the label into a narrow column.
+    if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) {
+        Column(row, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            label(Modifier)
+            value()
+        }
+    } else {
+        Row(row, verticalAlignment = Alignment.CenterVertically) {
+            label(Modifier.weight(1f).padding(end = 16.dp))
+            value()
         }
     }
 }

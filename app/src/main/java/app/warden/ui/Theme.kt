@@ -135,11 +135,12 @@ private fun ColorScheme.amoled(): ColorScheme = copy(
     surfaceContainerLowest = Color.Black,
     // Bottom sheet.
     surfaceContainerLow = surfaceContainerLow.atTone(6f),
-    // Top bar once content scrolls under it, menus.
+    // Top bar once content scrolls under it.
     surfaceContainer = surfaceContainer.atTone(8f),
     surfaceContainerHigh = surfaceContainerHigh.atTone(10f),
     // Cards and dialogs.
     surfaceContainerHighest = surfaceContainerHighest.atTone(12f),
+    // Menus, above the cards they open over.
     surfaceBright = surfaceBright.atTone(18f),
     // Inset panels inside cards (the adb command), and the idle status card.
     surfaceVariant = surfaceVariant.atTone(18f),

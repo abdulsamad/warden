@@ -44,7 +44,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -346,8 +345,8 @@ private fun StatusActions(
     }
 }
 
-/** Text scale at which side-by-side buttons stop fitting on a narrow phone. */
-private const val LARGE_FONT_SCALE = 1.3f
+/** Text scale at which side-by-side content stops fitting on a narrow phone. */
+internal const val LARGE_FONT_SCALE = 1.3f
 
 /** "Pause" opens a short menu of lengths, anchored to the button. */
 @Composable
@@ -357,7 +356,7 @@ private fun PauseButton(modifier: Modifier, onPause: (PauseLength) -> Unit) {
         StatusButton(stringResource(R.string.main_action_pause), Modifier.fillMaxWidth()) {
             open = true
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppMenu(expanded = open, onDismiss = { open = false }) {
             listOf(
                 PauseLength.MINUTES_15 to R.string.main_pause_15_min,
                 PauseLength.HOUR to R.string.main_pause_1_hour,

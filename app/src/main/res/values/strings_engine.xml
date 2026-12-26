@@ -26,6 +26,7 @@
     <string name="engine_notif_couldnt_restore">Couldn\'t restore: %1$s</string>
     <string name="engine_action_pause">Pause 1 hour</string>
     <string name="engine_action_resume">Resume</string>
+    <string name="engine_action_restore_now">Restore now</string>
     <string name="engine_action_hide">Hide</string>
 
     <!-- Toast when settings come back after the leave grace period -->

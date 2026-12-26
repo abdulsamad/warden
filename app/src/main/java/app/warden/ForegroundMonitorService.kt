@@ -227,6 +227,15 @@ class ForegroundMonitorService : Service() {
                 runCatching { store.setPausedUntil(PauseLength.HOUR.pausedUntil(System.currentTimeMillis())) }
             }
             ACTION_RESUME -> scope.launch { runCatching { store.setPausedUntil(0L) } }
+            // Ends the wait early rather than restoring here, so this is the ordinary expiry. Does
+            // nothing if the user is already back in the app: the deadline is gone then.
+            ACTION_RESTORE_NOW -> scope.launch {
+                ready.await()
+                SettingsController.lock.withLock {
+                    if (leaveDeadline != 0L) leaveDeadline = SystemClock.elapsedRealtime()
+                }
+                runCatching { evaluate() }
+            }
             ACTION_NOTIFICATION_DISMISSED -> notificationDismissed = true
             // Never while the screen is off: SCREEN_OFF has already ended any hold, and nothing
             // would end this one before the screen came back on, maybe on the lock screen.
@@ -632,7 +641,10 @@ class ForegroundMonitorService : Service() {
             .setOnlyAlertOnce(true)
             .setShowWhen(restoreAt != null)
             .setContentIntent(open)
-        restoreAt?.let { builder.setUsesChronometer(true).setChronometerCountDown(true).setWhen(it) }
+        restoreAt?.let {
+            builder.setUsesChronometer(true).setChronometerCountDown(true).setWhen(it)
+                .addAction(actionFor(ACTION_RESTORE_NOW, R.string.engine_action_restore_now, REQUEST_RESTORE_NOW))
+        }
         when (state) {
             null, MonitorState.Stopped -> Unit
             is MonitorState.Paused ->
@@ -672,9 +684,12 @@ class ForegroundMonitorService : Service() {
     )
 
     companion object {
-        /** Service intent actions behind the notification buttons. They just write [AppConfig.pausedUntil]. */
+        /** Service intent actions behind Pause and Resume. They just write [AppConfig.pausedUntil]. */
         const val ACTION_PAUSE = "app.warden.action.PAUSE"
         const val ACTION_RESUME = "app.warden.action.RESUME"
+
+        /** Ends the wait after leaving a watched app. Offered only while it runs. */
+        private const val ACTION_RESTORE_NOW = "app.warden.action.RESTORE_NOW"
         private const val ACTION_NOTIFICATION_DISMISSED = "app.warden.action.NOTIFICATION_DISMISSED"
 
         /** Protect [EXTRA_PACKAGE] now, before it opens. Sent only by [ProtectedLaunchActivity]. */
@@ -688,6 +703,7 @@ class ForegroundMonitorService : Service() {
         private const val REQUEST_RESUME = 2
         private const val REQUEST_HIDE = 3
         private const val REQUEST_DISMISSED = 4
+        private const val REQUEST_RESTORE_NOW = 5
         private const val TAG = "WardenMonitor"
 
         private const val POLL_INTERVAL_MS = 750L

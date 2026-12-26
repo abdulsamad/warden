@@ -2,7 +2,6 @@ package app.warden.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -287,7 +286,7 @@ private fun TargetChip(
                     )
                 },
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        AppMenu(expanded = menuOpen, onDismiss = { menuOpen = false }) {
             if (onAddShortcut != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.shortcut_add)) },

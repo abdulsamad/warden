@@ -116,7 +116,7 @@ Setup detects the phone maker and shows these automatically:
 
 ## 🔕 The status notification
 
-Android requires a visible notification while Warden runs in the background. It is silent and shows what Warden is doing (**Watching**, **Protecting** or **Paused**), with **Pause 1 hour** (or **Resume**) and **Hide**.
+Android requires a visible notification while Warden runs in the background. It is silent and shows what Warden is doing (**Watching**, **Protecting** or **Paused**), with **Pause 1 hour** (or **Resume**) and **Hide**. After you leave a watched app it also has **Restore now**, which skips the rest of the wait.
 
 Don't want it? Tap **Hide** and turn off the **Monitor (safe to turn off)** category on the screen that opens. Warden keeps working, and failure alerts still come through their own **Alerts** category, so keep that one on.
 

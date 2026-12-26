@@ -6,10 +6,6 @@ All notable changes to Warden are listed here. The format follows
 
 ## [Unreleased]
 
-## [1.4.1] - 2026-12-26
-
-Test of the GitHub release workflow. Do not publish.
-
 ## [1.4.0] - 2026-12-14
 
 ### Added

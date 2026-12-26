@@ -36,7 +36,7 @@ Without this file, `assembleRelease` fails on purpose rather than producing an u
 
 ## 🔒 GitHub setup (one-time)
 
-The workflow reads the key from an environment named `release`. Create it **before** adding the secrets:
+The workflow reads the key from an environment named `release`. Set it up **before** the first run: a run without it creates an environment with no protection. If `release` already exists, check its rules before adding secrets.
 
 1. **Settings > Environments > New environment**, name it `release`.
 2. Turn on **Required reviewers** and add yourself. Leave **Prevent self-review** off, and turn off **Allow administrators to bypass**.
@@ -81,7 +81,7 @@ GitHub now holds a copy of the key, so anyone who takes over the maintainer's ac
    gh release edit vx.y.z --draft=false --latest
    ```
 
-   This creates the tag. To reject a draft instead, run `gh release delete vx.y.z`.
+   This creates the tag. If `gh` answers 404, publish from the Releases page. To reject a draft instead, run `gh release delete vx.y.z`; also delete any older draft that a newer version replaces, so it can't be published over it.
 
 `scripts/release.sh x.y.z --dry-run` still builds and verifies on your machine, without uploading anything. If GitHub Actions is unavailable, `scripts/release.sh x.y.z` creates the same draft from there.
 
@@ -111,5 +111,5 @@ gh release verify-asset vX.Y.Z warden.apk
 ## 🧯 If something goes wrong
 
 - **Wrong release published:** its files and tag are locked, so don't try to fix it in place. Release a **new patch version** with the fix, and edit the bad release's notes to say which version replaces it. Never reuse a version number: installed copies and Obtainium have already seen it.
-- **The workflow failed:** no tag exists yet. Delete any half-made draft with `gh release delete vX.Y.Z`, fix the cause and run it again.
+- **The workflow failed:** no tag exists yet. Delete any half-made draft with `gh release delete vX.Y.Z`, fix the cause and start a new run (**Re-run** would build the old commit).
 - **Script refuses the certificate:** the build picked up a different key. Check the environment secrets (or `~/.android/keystores/warden/signing.env` for a local run) before doing anything else.

@@ -61,7 +61,10 @@ APKSIGNER=$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1
 [[ -x "$APKSIGNER" ]] || die "apksigner not found under $SDK/build-tools"
 "$APKSIGNER" verify --verbose "$APK" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" \
     || die "APK is not v2-signed"
-ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print tolower($2); exit}')
+# build-tools 37 prints "V2 Signer: certificate ...", older ones "Signer #1 certificate ...". Every
+# signer is kept, so a second, different certificate also fails the comparison.
+ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
+    | awk -F': ' '!/^Source Stamp/ && /certificate SHA-256 digest/ {print tolower($NF)}' | sort -u)
 [[ "$ACTUAL" == "$EXPECTED_CERT_SHA256" ]] || die "APK is signed with an unexpected certificate ($ACTUAL)"
 
 # --- stage the assets --------------------------------------------------------------------------

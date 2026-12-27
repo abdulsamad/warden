@@ -16,12 +16,18 @@ export default defineConfig({
         "default-src 'self'",
         "img-src 'self' data:",
         // The page reads the latest release (version, size, SHA-256) from GitHub's API.
-        "connect-src https://api.github.com",
+        // Cloudflare Web Analytics reports to its own domain, or to /cdn-cgi/rum on this site,
+        // depending on how it is turned on in the dashboard.
+        "connect-src 'self' https://api.github.com https://cloudflareinsights.com",
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'none'",
         "require-trusted-types-for 'script'",
       ],
+      // Cloudflare adds its Web Analytics script to the page. No other outside script is allowed.
+      scriptDirective: {
+        resources: ["'self'", 'https://static.cloudflareinsights.com'],
+      },
     },
   },
 });
